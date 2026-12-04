@@ -1,0 +1,28 @@
+{
+  "tool": "codex",
+  "format": "codex-toml",
+  "defaultUserDir": "~/.codex/agents",
+  "defaultProjectDir": ".codex/agents",
+  "roles": {
+    "planner": {
+      "model": "",
+      "reasoningEffort": "high"
+    },
+    "backend": {
+      "model": "",
+      "reasoningEffort": "high"
+    },
+    "frontend": {
+      "model": "",
+      "reasoningEffort": "high"
+    },
+    "ui-designer": {
+      "model": "",
+      "reasoningEffort": "high"
+    },
+    "reviewer": {
+      "model": "",
+      "reasoningEffort": "high"
+    }
+  }
+}

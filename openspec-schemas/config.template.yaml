@@ -1,0 +1,44 @@
+# OpenSpec 项目配置模板（按项目实际情况补充后放于 openspec/config.yaml）
+# 常规项目默认使用 vibe-light；复杂项目或重级变更可改设 vibe-full 或建变更时传入 --schema vibe-full
+schema: vibe-light
+
+# 若使用公司无痕外置独立 Store，可在本地排除的 openspec/config.yaml 中指定：
+# store: <your-store-id>
+
+context: |
+  项目定位: <一句话说明项目目标与边界>
+  技术栈: <语言 / 框架 / 数据库 / 关键中间件>
+  常用命令:
+    - 构建: <build command>
+    - 类型/静态检查: <typecheck / lint command>
+    - 单测/聚焦测试: <focused test command>
+  受保护/禁改路径（未经明确授权禁止修改）:
+    - <例：历史数据库迁移脚本、自动生成代码目录、生产部署与密钥配置、锁文件>
+  项目特有约束与环境备忘:
+    - <不易从源码直接看出的环境要求、历史约束或高频踩坑>
+  托管模式: <repo（个人/全员共用） | stealth（公司无痕：变更优先 + 源码为准 + 懒校正）>
+
+rules:
+  proposal:
+    - "动笔前必须先阅读涉及模块的最新源码；旧规格与源码冲突时以源码为准并顺手局部校正"
+    - "必须完整锁定已拍板决策与 Non-Goals，禁止把未确认假设写进提案"
+  specs:
+    - "使用 openspec/glossary.md（若存在）中统一的领域术语"
+    - "仅描述外部可观测行为与可测试场景，不写内部类名或实现步骤"
+  design:
+    - "优先深模块与窄接口，明确每个关键能力的 Test Seams（测试接缝）"
+    - "仅对高争议或难逆转的架构拍板新增 openspec/adr/，常规选型不滥写"
+  tasks:
+    - "强制按垂直切片分 Batch，标注 [Depends] 与 [Mode]，每批必须自带测试与验证检查点"
+    - "核心业务逻辑、状态机与 Bug 修复批次标记 [Mode: TDD]"
+
+operations:
+  apply:
+    guidance:
+      - "每次只推进一个 Batch，跑通该批 Checkpoint 验证后再勾选完成并进入下一批"
+      - "标为 [Mode: TDD] 的批次严格执行垂直切片红绿灯循环（一次 1 个失败测试 → 最少实现通过）"
+      - "严守已锁定决策、模块边界与受保护/禁改路径；遇到设计冲突或阻塞立即暂停询问，不擅自改方案"
+  archive:
+    guidance:
+      - "归档前必须先经用户明确确认结果（L2 完成 /opsx:verify；L3 完成并行双轴 /code-review）"
+      - "若为公司无痕模式，仅同步经过源码核实的局部规格变更，不盲目覆盖全量文档"

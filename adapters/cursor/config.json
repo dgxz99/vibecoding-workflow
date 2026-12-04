@@ -1,0 +1,23 @@
+{
+  "tool": "cursor",
+  "format": "cursor-md",
+  "defaultUserDir": "~/.cursor/agents",
+  "defaultProjectDir": ".cursor/agents",
+  "roles": {
+    "planner": {
+      "model": "inherit"
+    },
+    "backend": {
+      "model": "grok-4.7[context=256k,reasoning_effort=high,fast=true]"
+    },
+    "frontend": {
+      "model": "gemini-4-hydrogen[context=300k,reasoning_effort=high]"
+    },
+    "ui-designer": {
+      "model": "gemini-4-hydrogen[context=300k,reasoning_effort=high]"
+    },
+    "reviewer": {
+      "model": "inherit"
+    }
+  }
+}

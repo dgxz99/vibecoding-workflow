@@ -1,0 +1,81 @@
+name: vibe-light
+version: 1
+description: L2 中级变更工作流 - proposal → specs → 分批垂直切片 tasks（省略独立 design.md）
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: 精简变更提案，锁定动机、范围、已拍板决策与影响面
+    template: proposal.md
+    instruction: |
+      创建精简的变更提案（proposal.md），把需求动机、边界与已确认决策一次锁死，避免实现期跑偏。
+
+      动笔前的强制动作：
+      1. 源码最高事实源：先读取涉及模块的最新源码、配置与测试，绝不盲信历史规格文档。
+      2. 若发现 `<planningHome.root>/openspec/specs/` 或 `glossary.md` 中的旧记录与现行源码冲突，以源码为准并顺手局部校正。
+      3. 运行 `openspec list --specs`（若为独立 Store 则附带 `--store "<id>"`）盘点已有能力；对相关能力先用 `openspec show "<spec-id>" --type spec --json --no-scenarios` 概览，再对确定要改的能力全文读取。
+
+      章节要求（控制在 1 页以内，紧凑具体）：
+      - **Why**：1-2 句话讲清要解决的问题与当下动机。
+      - **What Changes**：具体列出新增、修改或删除点，破坏性变更用 **BREAKING** 标出。
+      - **Locked Decisions & Non-Goals**：忠实记录已拍板的关键决策与明确不做的事项；实现阶段禁止擅自推翻。
+      - **Capabilities**：
+        - **New Capabilities**：用 kebab-case 按持久系统能力命名（如 `user-auth`），遵循项目现有目录层次。
+        - **Modified Capabilities**：仅当规格层对外行为变化时列出，必须使用 `openspec/specs/` 下已有精确路径。
+        - 若本次变更不改变对外行为（纯重构、工具、文档），在变更目录 `.openspec.yaml` 中设置 `skip_specs: true`，不要为了凑校验而编造需求。
+      - **Impact**：列出受影响的模块、接口、数据或依赖。
+    requires: []
+
+  - id: specs
+    generates: "specs/**/*.md"
+    description: 增量行为规格（Delta Specs）
+    template: spec.md
+    instruction: |
+      为 proposal 中声明的每个能力编写增量规格文件（`specs/<capability-path>/spec.md`）。
+
+      核心边界：
+      - Spec 只定义系统对外可观测的行为契约（输入、输出、错误条件、外部约束与可测试场景），不写内部类名、函数名或逐行实现步骤。
+      - 若变更的 `.openspec.yaml` 已设置 `skip_specs: true`，无需伪造规格；否则必须至少包含 1 个有效 Delta 规格文件。
+      - 逐个能力直接落盘，不重复重写已存在的规格文件（除非用户要求）。
+
+      Delta 章节与校验格式（严格满足 `openspec validate`）：
+      - 仅对**新增能力**在开头写 `## Purpose`（1-2 句、50 字符以上）；修改已有能力时**不要**写 `## Purpose`。
+      - Delta 操作标题：`## ADDED Requirements`、`## MODIFIED Requirements`、`## REMOVED Requirements`、`## RENAMED Requirements`。
+      - `MODIFIED Requirements` 必须从 `<planningHome.root>/openspec/specs/<capability-path>/spec.md` 完整复制原 Requirement 块（含全部场景）再修改，防止归档时丢失细节。
+      - 每条需求使用 `### Requirement: <名称>` + SHALL/MUST 规范表述（首段描述不超过 500 字符）。
+      - 每个场景必须严格使用 4 个井号 `#### Scenario: <名称>`，并包含 `- **WHEN**` 与 `- **THEN**` 步骤。
+      - `REMOVED Requirements` 必须写明 `**Reason**` 与 `**Migration**`。
+    requires:
+      - proposal
+
+  - id: tasks
+    generates: tasks.md
+    description: 按垂直切片分批的可验证任务清单
+    template: tasks.md
+    instruction: |
+      将实施工作拆分为**垂直切片分批清单（Batches）**，杜绝“所有代码全写完才在最后统一写测试”的水平拆分。
+
+      格式与追踪铁律（OpenSpec `apply` 解析规则）：
+      - 按批次使用 `## Batch N: <垂直切片名称> [Depends: none | Batch M] [Mode: standard | TDD]` 标题分组。
+      - 每条待追踪任务必须是标准复选框：`- [ ] N.M 任务描述（验证：<具体测试/命令/可观测结果>）`。
+      - 只有 `[x]` / `[X]` 计为完成；不带复选框的条目不计入进度。
+
+      拆分纪律：
+      - 每个 Batch 必须是一小段端到端可验证的垂直切片，并自带对应测试与验证检查点（Checkpoint）。
+      - 核心业务逻辑、状态机或 Bug 修复批次标记 `[Mode: TDD]`，在实施时严格执行测试先行红绿灯循环。
+      - 仅在涉及跨批次联调时，才在末尾增加独立的集成验证批次。
+      - 末尾用无复选框的 `## Workflow follow-up` 列出收尾动作（`/opsx:verify` → 用户确认 → `/opsx:sync` & `/opsx:archive`）。
+    requires:
+      - specs
+
+apply:
+  requires:
+    - tasks
+  tracks: tasks.md
+  instruction: |
+    按批次严格推进实现，严禁跑偏或堆到最后统一测试：
+    1. 先读取 proposal.md、specs/（若有）、tasks.md 以及目标模块最新源码。
+    2. 严守 proposal.md 中的 Locked Decisions 与 Non-Goals；若中途发现设计阻塞或前提失效，暂停并向用户确认，不要擅自改方案。
+    3. 每次只推进一个 Batch：
+       - 若 Batch 标为 `[Mode: TDD]`，按垂直切片红绿灯循环（一次写 1 个失败测试 → 写最少实现通过 → 循环）。
+       - 完成该 Batch 内任务后，必须立即执行该 Batch 的验证命令并确认通过，再勾选 `- [x]` 并进入下一个 Batch。
+    4. 全部 Batch 完成后，运行必要回归检查并提示执行 `/opsx:verify`；归档前必须经用户明确确认。

@@ -1,0 +1,29 @@
+{
+  "tool": "pi",
+  "format": "pi-md",
+  "defaultUserDir": "~/.pi/agent/agents",
+  "defaultProjectDir": ".pi/agents",
+  "readonlyTools": "read, grep, find, ls",
+  "roles": {
+    "planner": {
+      "model": "",
+      "thinking": "high"
+    },
+    "backend": {
+      "model": "",
+      "thinking": "high"
+    },
+    "frontend": {
+      "model": "",
+      "thinking": "high"
+    },
+    "ui-designer": {
+      "model": "",
+      "thinking": "high"
+    },
+    "reviewer": {
+      "model": "",
+      "thinking": "high"
+    }
+  }
+}

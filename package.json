@@ -1,0 +1,16 @@
+{
+  "name": "vibecoding-workflow",
+  "version": "1.0.0",
+  "description": "跨平台个人 AI 辅助工程工作流配置源与 CLI（OpenSpec + 标准 Skills + 多工具 SubAgent 适配层）",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.20.0"
+  },
+  "bin": {
+    "vibe": "./bin/vibe.mjs"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}

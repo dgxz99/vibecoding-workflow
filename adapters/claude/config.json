@@ -1,0 +1,24 @@
+{
+  "tool": "claude",
+  "format": "claude-md",
+  "defaultUserDir": "~/.claude/agents",
+  "defaultProjectDir": ".claude/agents",
+  "readonlyTools": "Read, Grep, Glob",
+  "roles": {
+    "planner": {
+      "model": "inherit"
+    },
+    "backend": {
+      "model": "inherit"
+    },
+    "frontend": {
+      "model": "inherit"
+    },
+    "ui-designer": {
+      "model": "inherit"
+    },
+    "reviewer": {
+      "model": "inherit"
+    }
+  }
+}

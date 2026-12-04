@@ -1,0 +1,107 @@
+name: vibe-full
+version: 1
+description: L3 重级变更工作流 - grilling 澄清 → proposal → specs + design（深模块/测试接缝/ADR）→ 依赖图分批 tasks → 双轴审查
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: 正式变更提案，完整锁定前期 grilling 拍板的决策、范围与能力清单
+    template: proposal.md
+    instruction: |
+      创建正式变更提案（proposal.md），将前期讨论或 `grilling` 达成的所有共识无损锁定为书面契约。
+
+      动笔前的强制动作：
+      1. 源码最高事实源：先读取涉及模块的最新源码、配置与测试，以及 `<planningHome.root>/openspec/glossary.md`（若存在）和相关 `adr/`。
+      2. 若发现已有规格或术语表与现行源码冲突，以源码为准并顺手局部校正。
+      3. 运行 `openspec list --specs`（独立 Store 附带 `--store "<id>"`）盘点已有能力；对相关能力先用 `openspec show "<spec-id>" --type spec --json --no-scenarios` 概览，再全文读取要修改的能力。
+
+      章节要求（1-2 页，聚焦 Why / What / 锁定决策，不写逐行实现）：
+      - **Why**：清晰说明问题背景、业务价值与时机。
+      - **What Changes**：具体列出新增、修改、删除项；破坏性变更标注 **BREAKING**。
+      - **Locked Decisions**：无损列出所有已拍板的产品、边界与架构决策；任何未决且影响范围的问题必须先向用户澄清，禁止自行假设。
+      - **Non-Goals**：明确排除的范围，防需求蔓延。
+      - **Capabilities**：
+        - **New Capabilities**：kebab-case 持久系统能力名。
+        - **Modified Capabilities**：使用 `openspec/specs/` 下已有精确路径。
+        - 若无规格层行为变化（纯架构重构），在 `.openspec.yaml` 设置 `skip_specs: true`。
+      - **Impact**：受影响的服务、模块、公开 API、数据库/存储、兼容性与外部依赖。
+    requires: []
+
+  - id: specs
+    generates: "specs/**/*.md"
+    description: 完整行为规格增量（Delta Specs）
+    template: spec.md
+    instruction: |
+      为 proposal 中声明的每个能力编写增量规格文件（`specs/<capability-path>/spec.md`）。
+
+      核心边界：
+      - Spec 是外部可观测的行为契约（输入、输出、边界条件、错误语义、安全/性能/兼容性约束与可测试场景），不写内部类名、库选型或实现步骤。
+      - 若存在 `<planningHome.root>/openspec/glossary.md`，严格使用其中统一的领域术语。
+      - 逐个能力落盘；若 `.openspec.yaml` 设置了 `skip_specs: true` 则不伪造规格。
+
+      Delta 格式与校验铁律（严格通过 `openspec validate`）：
+      - 新增能力必须以 `## Purpose` 开头（1-2 句、50 字符以上）；修改已有能力时**不要**包含 `## Purpose`。
+      - Delta 操作标题：`## ADDED Requirements`、`## MODIFIED Requirements`、`## REMOVED Requirements`、`## RENAMED Requirements`。
+      - `MODIFIED Requirements` 必须完整复制 `<planningHome.root>/openspec/specs/<capability-path>/spec.md` 中原有 Requirement 块（含全部场景）再修改。
+      - 每条需求使用 `### Requirement: <名称>` + SHALL/MUST 规范表述（首段描述不超过 500 字符，多行为拆成多条需求）。
+      - 每个场景严格使用 4 个井号 `#### Scenario: <名称>`，并含 `- **WHEN**` 与 `- **THEN**` 步骤。
+      - `REMOVED Requirements` 必须注明 `**Reason**` 与 `**Migration**`。
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: 技术架构设计（深模块边界、测试接缝、权衡与术语/ADR 沉淀）
+    template: design.md
+    instruction: |
+      创建技术设计文档（design.md），解释 HOW 落地，并与 `arch-design` 原则保持一致。
+
+      核心要求：
+      - **Context**：只写决定技术方案所需的现行代码约束与背景，不重复 proposal.md 的动机。
+      - **Goals / Non-Goals**：只写设计层面的目标与排除项。
+      - **Module Boundaries & Deep Design**：说明模块拆分、窄接口（Interface）与依赖方向；优先深模块（对外接口简洁、内部封装复杂性），避免浅包装层。
+      - **Test Seams（测试接缝）**：明确每个关键行为从哪个公共边界（Seam）进行测试，避免测试耦合私有内部实现导致重构即碎。
+      - **Decisions & Trade-offs**：列出关键技术决策、放弃的备选方案与理由；标注每个风险的缓解手段（`[Risk] → Mitigation`）。
+      - **Domain & ADR Check**：
+        - 若本次引入或澄清了易混淆的核心业务概念，记录需补充到 `<planningHome.root>/openspec/glossary.md` 的术语。
+        - 若存在长期、高争议或难逆转的架构决策，在 `<planningHome.root>/openspec/adr/` 新增精简 ADR 并在本节链接（常规局部选型不滥写 ADR）。
+      - **Migration & Rollback**：涉及数据结构、协议或配置变更时，写明迁移与回滚路径；无则省略。
+      - **Open Questions**：只保留真正可延后且不影响 specs、方案和任务拆分的细节；会影响实现的疑问必须立刻向用户确认。
+    requires:
+      - proposal
+
+  - id: tasks
+    generates: tasks.md
+    description: 带依赖图、作用域、TDD 标记与 Checkpoint 的垂直切片任务清单
+    template: tasks.md
+    instruction: |
+      结合 specs/（做什么）与 design.md（怎么做与测试接缝），拆分**垂直切片依赖图任务清单**。
+
+      格式与解析铁律（OpenSpec `apply` 与 `parallel-apply` 依赖）：
+      - 按垂直切片使用如下标准标题分组：
+        `## Batch N: <切片名称> [Depends: none | Batch X, Batch Y] [Mode: standard | TDD] [Scope: <主要修改目录/模块>]`
+      - 显式标注 `[Depends]` 与 `[Scope]`，便于识别无依赖且修改范围互不重叠的批次（大任务时可安全交由 `parallel-apply` 并行推进）。
+      - 每条待追踪任务必须是标准复选框：`- [ ] N.M 任务描述（验证：<具体测试/命令/可观测行为>）`。
+      - 只有 `[x]` / `[X]` 计为完成。
+
+      拆分纪律：
+      - 严禁水平拆分（禁止把测试全部堆到最后一组）；每个 Batch 必须在自身闭环内落盘对应测试并跑通验证 Checkpoint。
+      - 涉及核心领域逻辑、复杂状态机、边界规则或 Bug 修复的 Batch 标为 `[Mode: TDD]`。
+      - 跨 Batch 的端到端联调或整体验证作为最后一个集成 Batch 单独列出。
+      - 末尾用无复选框的 `## Workflow follow-up` 列出强制收尾门禁：并行双轴 `/code-review` → 修复阻塞项 → 用户确认 → `/opsx:sync` & `/opsx:archive`。
+    requires:
+      - specs
+      - design
+
+apply:
+  requires:
+    - tasks
+  tracks: tasks.md
+  instruction: |
+    按批次与依赖图严谨施工，严守设计并逐批验证：
+    1. 先读取 proposal.md、specs/、design.md、tasks.md 及目标模块最新源码。
+    2. 严守 proposal.md 中的 Locked Decisions 与 design.md 约定的模块边界与 Test Seams；若遇真实阻塞或架构冲突，暂停向用户说明，不私自改方案。
+    3. 按依赖顺序推进 Batch：
+       - 若存在多个前置依赖已满足且 `[Scope]` 互不重叠的独立 Batch，可按需使用 `parallel-apply` 协调并行推进。
+       - 标为 `[Mode: TDD]` 的 Batch 必须严格走 `tdd` 垂直切片红绿灯循环（先建 1 个失败测试 → 最少实现通过 → 循环）。
+       - 每个 Batch 完成后必须立即运行该批验证命令并确认全绿，再勾选 `- [x]` 进入下一批。
+    4. 全部 Batch 完成后，必须触发并行双轴 `code-review`（规范轴 + Spec 合规轴）并处理阻塞项；最终须经用户明确确认结果后，才执行 `/opsx:sync` 与 `/opsx:archive`。

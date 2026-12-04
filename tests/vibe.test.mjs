@@ -1,0 +1,282 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+import { detectProjectProfile } from '../lib/detect.mjs';
+import {
+  getDangerousDirReason,
+  isNodeVersionSupported,
+  REPO_ROOT,
+  resolveOpenSpecSchemasDir,
+  resolveSkillsDir,
+  resolveStateFilePath
+} from '../lib/paths.mjs';
+
+const VIBE_BIN = path.join(REPO_ROOT, 'bin', 'vibe.mjs');
+
+/**
+ * 创建隔离测试临时目录并在回调结束后自动清理
+ */
+function withTempDir(fn) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vibe-cli-test-'));
+  try {
+    return fn(dir);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * 在隔离环境变量下运行 vibe CLI
+ */
+function runVibe(args, options = {}) {
+  return spawnSync(process.execPath, [VIBE_BIN, ...args], {
+    cwd: options.cwd || REPO_ROOT,
+    env: options.env || process.env,
+    input: options.input,
+    encoding: 'utf8'
+  });
+}
+
+test('跨平台路径解析：Linux 与 Windows 均符合各自规范', () => {
+  assert.equal(
+    resolveOpenSpecSchemasDir({ platform: 'linux', homedir: '/home/dev', env: {} }),
+    '/home/dev/.local/share/openspec/schemas'
+  );
+  assert.equal(
+    resolveOpenSpecSchemasDir({
+      platform: 'linux',
+      homedir: '/home/dev',
+      env: { XDG_DATA_HOME: '/custom/data' }
+    }),
+    '/custom/data/openspec/schemas'
+  );
+  assert.equal(
+    resolveOpenSpecSchemasDir({
+      platform: 'win32',
+      homedir: 'C:\\Users\\dev',
+      env: { LOCALAPPDATA: 'C:\\Users\\dev\\AppData\\Local' }
+    }),
+    'C:\\Users\\dev\\AppData\\Local\\openspec\\schemas'
+  );
+  assert.equal(
+    resolveStateFilePath({
+      platform: 'win32',
+      homedir: 'C:\\Users\\dev',
+      env: { APPDATA: 'C:\\Users\\dev\\AppData\\Roaming' }
+    }),
+    'C:\\Users\\dev\\AppData\\Roaming\\vibecoding-workflow\\state.json'
+  );
+  assert.equal(
+    resolveSkillsDir({ platform: 'win32', homedir: 'C:\\Users\\dev' }),
+    'C:\\Users\\dev\\.agents\\skills'
+  );
+});
+
+test('Node 版本检查与危险目录防呆（Linux + Windows）', () => {
+  assert.equal(isNodeVersionSupported('v22.20.0'), true);
+  assert.equal(isNodeVersionSupported('v26.13.1'), true);
+  assert.equal(isNodeVersionSupported('v22.19.9'), false);
+  assert.equal(isNodeVersionSupported('v20.11.0'), false);
+
+  assert.ok(getDangerousDirReason('/', { platform: 'linux', homedir: '/home/dev' }));
+  assert.ok(getDangerousDirReason('/home/dev', { platform: 'linux', homedir: '/home/dev' }));
+  assert.ok(getDangerousDirReason('/tmp', { platform: 'linux', homedir: '/home/dev' }));
+  assert.equal(getDangerousDirReason('/home/dev/projects/app', { platform: 'linux', homedir: '/home/dev' }), null);
+
+  assert.ok(getDangerousDirReason('C:\\', { platform: 'win32', homedir: 'C:\\Users\\dev' }));
+  assert.ok(getDangerousDirReason('C:\\Users\\dev', { platform: 'win32', homedir: 'C:\\Users\\dev' }));
+  assert.ok(getDangerousDirReason('C:\\Windows', { platform: 'win32', homedir: 'C:\\Users\\dev' }));
+  assert.equal(
+    getDangerousDirReason('C:\\Users\\dev\\Projects\\demo', { platform: 'win32', homedir: 'C:\\Users\\dev' }),
+    null
+  );
+});
+
+test('项目技术栈自动探测：Node+pnpm、Java+Maven 与 Go', () => {
+  withTempDir((root) => {
+    // 1. Node + TypeScript + pnpm + Prisma
+    const nodeDir = path.join(root, 'web-app');
+    fs.mkdirSync(path.join(nodeDir, 'prisma', 'migrations'), { recursive: true });
+    fs.writeFileSync(path.join(nodeDir, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
+    fs.writeFileSync(
+      path.join(nodeDir, 'package.json'),
+      JSON.stringify({
+        dependencies: { react: '^19.0.0' },
+        devDependencies: { typescript: '^5.7.0', vite: '^6.0.0' },
+        scripts: { build: 'vite build', typecheck: 'tsc --noEmit', lint: 'eslint .', test: 'vitest run' }
+      })
+    );
+    const nodeProfile = detectProjectProfile(nodeDir);
+    assert.match(nodeProfile.techStack, /TypeScript/);
+    assert.match(nodeProfile.techStack, /React/);
+    assert.equal(nodeProfile.buildCmd, 'pnpm build');
+    assert.equal(nodeProfile.checkCmd, 'pnpm typecheck && pnpm lint');
+    assert.equal(nodeProfile.testCmd, 'pnpm test');
+    assert.ok(nodeProfile.protectedPaths.some((item) => item.includes('pnpm-lock.yaml')));
+    assert.ok(nodeProfile.protectedPaths.some((item) => item.includes('prisma/migrations')));
+
+    // 2. Java Maven + Go
+    const javaDir = path.join(root, 'backend-svc');
+    fs.mkdirSync(path.join(javaDir, 'src', 'main', 'resources', 'db'), { recursive: true });
+    fs.writeFileSync(path.join(javaDir, 'pom.xml'), '<project></project>');
+    const javaProfile = detectProjectProfile(javaDir);
+    assert.match(javaProfile.techStack, /Java \/ Maven/);
+    assert.equal(javaProfile.testCmd, 'mvn test');
+    assert.ok(javaProfile.protectedPaths.some((item) => item.includes('src/main/resources/db')));
+
+    const goDir = path.join(root, 'go-svc');
+    fs.mkdirSync(goDir, { recursive: true });
+    fs.writeFileSync(path.join(goDir, 'go.mod'), 'module example.com/demo\n');
+    const goProfile = detectProjectProfile(goDir);
+    assert.equal(goProfile.techStack, 'Go');
+    assert.equal(goProfile.checkCmd, 'go vet ./...');
+    assert.equal(goProfile.testCmd, 'go test ./...');
+  });
+});
+
+test('端到端 CLI：setup / sync / doctor 与 init 三种模式 + 交互向导', () => {
+  withTempDir((root) => {
+    const fakeHome = path.join(root, 'home');
+    const xdgConfig = path.join(root, 'xdg-config');
+    const xdgData = path.join(root, 'xdg-data');
+    fs.mkdirSync(fakeHome, { recursive: true });
+    fs.mkdirSync(xdgConfig, { recursive: true });
+    fs.mkdirSync(xdgData, { recursive: true });
+
+    // 预置一个模拟 grilling 技能以便 doctor 全绿
+    const grillingDir = path.join(fakeHome, '.agents', 'skills', 'grilling');
+    fs.mkdirSync(grillingDir, { recursive: true });
+    fs.writeFileSync(path.join(grillingDir, 'SKILL.md'), '---\nname: grilling\ndescription: test\n---\n');
+
+    const isolatedEnv = {
+      ...process.env,
+      HOME: fakeHome,
+      USERPROFILE: fakeHome,
+      XDG_CONFIG_HOME: xdgConfig,
+      XDG_DATA_HOME: xdgData,
+      OPENSPEC_TELEMETRY: '0'
+    };
+
+    // 1. vibe setup（全量 4 适配器 + 全局 AGENTS.md）
+    const setupRes = runVibe(
+      ['setup', '--yes', '--adapter', 'all', '--sync-agents', path.join(fakeHome, '.agents', 'AGENTS.md')],
+      { env: isolatedEnv }
+    );
+    assert.equal(setupRes.status, 0, setupRes.stderr + setupRes.stdout);
+    assert.ok(fs.existsSync(path.join(fakeHome, '.cursor', 'agents', 'reviewer.md')));
+    assert.ok(fs.existsSync(path.join(fakeHome, '.claude', 'agents', 'reviewer.md')));
+    assert.ok(fs.existsSync(path.join(fakeHome, '.codex', 'agents', 'reviewer.toml')));
+    assert.ok(fs.existsSync(path.join(fakeHome, '.pi', 'agent', 'agents', 'reviewer.md')));
+
+    // 2. vibe sync（零参数读取 state.json 幂等同步）
+    const syncRes = runVibe(['sync'], { env: isolatedEnv });
+    assert.equal(syncRes.status, 0, syncRes.stderr + syncRes.stdout);
+    assert.match(syncRes.stdout, /已是最新/);
+
+    // 3. vibe doctor（全部通过且零 FAIL）
+    const doctorRes = runVibe(['doctor'], { env: isolatedEnv });
+    assert.equal(doctorRes.status, 0, doctorRes.stderr + doctorRes.stdout);
+    assert.match(doctorRes.stdout, /FAIL 0/);
+
+    // 4. vibe init 防呆拦截：禁止在 fakeHome 目录初始化
+    const dangerRes = runVibe(['init', '--mode', 'repo', fakeHome], { env: isolatedEnv });
+    assert.notEqual(dangerRes.status, 0);
+    assert.match(dangerRes.stderr, /防呆拦截/);
+
+    // 5. vibe init --mode repo --with-glossary --with-project-agents（带技术栈探测与 OpenSpec 实测）
+    const repoProj = path.join(root, 'proj-repo');
+    fs.mkdirSync(repoProj, { recursive: true });
+    spawnSync('git', ['-C', repoProj, 'init', '-q'], { env: isolatedEnv });
+    fs.writeFileSync(path.join(repoProj, 'pnpm-lock.yaml'), 'lockfileVersion: 9\n');
+    fs.writeFileSync(
+      path.join(repoProj, 'package.json'),
+      JSON.stringify({ scripts: { build: 'tsc', test: 'node --test' }, devDependencies: { typescript: '^5.0.0' } })
+    );
+
+    const initRepoRes = runVibe(
+      ['init', '--mode', 'repo', '--with-glossary', '--with-project-agents', repoProj],
+      { env: isolatedEnv }
+    );
+    assert.equal(initRepoRes.status, 0, initRepoRes.stderr + initRepoRes.stdout);
+    const repoConfig = fs.readFileSync(path.join(repoProj, 'openspec', 'config.yaml'), 'utf8');
+    assert.match(repoConfig, /构建: pnpm build/);
+    assert.match(repoConfig, /受保护\/禁改路径/);
+    assert.ok(fs.existsSync(path.join(repoProj, 'AGENTS.md')));
+    assert.ok(fs.existsSync(path.join(repoProj, 'openspec', 'glossary.md')));
+
+    const osNewRepo = spawnSync('openspec', ['new', 'change', 'feat-a', '--json'], {
+      cwd: repoProj,
+      env: isolatedEnv,
+      encoding: 'utf8'
+    });
+    assert.equal(osNewRepo.status, 0, osNewRepo.stderr + osNewRepo.stdout);
+    assert.equal(osNewRepo.stderr.trim(), '', `不应出现 config.yaml 警告: ${osNewRepo.stderr}`);
+    assert.match(osNewRepo.stdout, /"schema": "vibe-light"/);
+
+    // 6. vibe init --mode local --schema vibe-full（公司临时无痕，不污染 git 且拒绝写项目 AGENTS.md）
+    const localProj = path.join(root, 'proj-local');
+    fs.mkdirSync(localProj, { recursive: true });
+    spawnSync('git', ['-C', localProj, 'init', '-q'], { env: isolatedEnv });
+    const initLocalRes = runVibe(
+      ['init', '--mode', 'local', '--schema', 'vibe-full', '--with-project-agents', localProj],
+      { env: isolatedEnv }
+    );
+    assert.equal(initLocalRes.status, 0, initLocalRes.stderr + initLocalRes.stdout);
+    assert.equal(fs.existsSync(path.join(localProj, 'AGENTS.md')), false);
+    const localGitStatus = spawnSync('git', ['-C', localProj, 'status', '--short'], { encoding: 'utf8' });
+    assert.equal(localGitStatus.stdout.trim(), '');
+
+    // 7. vibe init --mode store（无 Git 身份自动降级 + 正常带 Git 身份两种路径均通过）
+    const corpProj = path.join(root, 'proj-corp');
+    const corpStore = path.join(root, 'corp-store');
+    fs.mkdirSync(corpProj, { recursive: true });
+    spawnSync('git', ['-C', corpProj, 'init', '-q'], { env: isolatedEnv });
+    const initStoreRes = runVibe(
+      ['init', '--mode', 'store', '--store-id', 'corp-demo', '--store-path', corpStore, '--with-glossary', corpProj],
+      { env: isolatedEnv }
+    );
+    assert.equal(initStoreRes.status, 0, initStoreRes.stderr + initStoreRes.stdout);
+    assert.match(initStoreRes.stderr, /--no-init-git/);
+    const corpGitStatus = spawnSync('git', ['-C', corpProj, 'status', '--short'], { encoding: 'utf8' });
+    assert.equal(corpGitStatus.stdout.trim(), '');
+    const osNewCorp = spawnSync('openspec', ['new', 'change', 'corp-feat', '--json'], {
+      cwd: corpProj,
+      env: isolatedEnv,
+      encoding: 'utf8'
+    });
+    assert.equal(osNewCorp.status, 0, osNewCorp.stderr + osNewCorp.stdout);
+    assert.match(osNewCorp.stdout, /"store_id": "corp-demo"/);
+    assert.match(osNewCorp.stdout, /"schema": "vibe-light"/);
+
+    // 7b. 已配置 Git 身份的 Store 初始化（含 Git 仓库与初始提交）
+    fs.writeFileSync(path.join(fakeHome, '.gitconfig'), '[user]\n\tname = Test Dev\n\temail = dev@example.com\n');
+    const corpProj2 = path.join(root, 'proj-corp-git');
+    const corpStore2 = path.join(root, 'corp-store-git');
+    fs.mkdirSync(corpProj2, { recursive: true });
+    spawnSync('git', ['-C', corpProj2, 'init', '-q'], { env: isolatedEnv });
+    const initStoreGitRes = runVibe(
+      ['init', '--mode', 'store', '--store-id', 'corp-git', '--store-path', corpStore2, corpProj2],
+      { env: isolatedEnv }
+    );
+    assert.equal(initStoreGitRes.status, 0, initStoreGitRes.stderr + initStoreGitRes.stdout);
+    assert.ok(fs.existsSync(path.join(corpStore2, '.git')));
+
+    // 8. 交互式向导实测：vibe init --interactive
+    const wizardProj = path.join(root, 'proj-wizard');
+    fs.mkdirSync(wizardProj, { recursive: true });
+    spawnSync('git', ['-C', wizardProj, 'init', '-q'], { env: isolatedEnv });
+    const wizardRes = runVibe(['init', '--interactive', wizardProj], {
+      env: isolatedEnv,
+      input: '1\n2\ny\ny\n'
+    });
+    assert.equal(wizardRes.status, 0, wizardRes.stderr + wizardRes.stdout);
+    const wizardCfg = fs.readFileSync(path.join(wizardProj, 'openspec', 'config.yaml'), 'utf8');
+    assert.match(wizardCfg, /^schema: vibe-full$/m);
+    assert.ok(fs.existsSync(path.join(wizardProj, 'openspec', 'glossary.md')));
+    assert.ok(fs.existsSync(path.join(wizardProj, 'AGENTS.md')));
+  });
+});
