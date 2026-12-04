@@ -3,6 +3,7 @@
   "format": "pi-md",
   "defaultUserDir": "~/.pi/agent/agents",
   "defaultProjectDir": ".pi/agents",
+  "globalRulesPath": "~/.pi/agent/AGENTS.md",
   "readonlyTools": "read, grep, find, ls",
   "roles": {
     "planner": {

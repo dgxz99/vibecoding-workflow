@@ -3,6 +3,7 @@
   "format": "claude-md",
   "defaultUserDir": "~/.claude/agents",
   "defaultProjectDir": ".claude/agents",
+  "globalRulesPath": "~/.claude/CLAUDE.md",
   "readonlyTools": "Read, Grep, Glob",
   "roles": {
     "planner": {

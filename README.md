@@ -42,12 +42,19 @@ vibecoding-workflow/
 npm install -g @fission-ai/openspec@latest
 ```
 
-建议一次性在本机全局注册 `/opsx:*` 命令，这样公司仓库无需落盘 `.claude/` 或 `.agents/` 工具目录：
+建议一次性在本机全局注册 OpenSpec 技能，这样公司仓库无需落盘 `.claude/` 或 `.agents/` 工具目录。**注意：`openspec init` 禁止在 `~` 主目录直接运行**，推荐用一个即用即删的临时目录执行一次即可：
 
 ```bash
-# 按实际使用的 AI 工具调整 --tools 列表（如 antigravity-cli,agents,cursor,claude,codex,pi）
-openspec init --scope global --tools antigravity-cli,agents --language zh-CN
+# Linux / macOS / Git Bash（按实际工具替换 --tools，如 cursor,antigravity-cli,agents,claude,codex,pi）
+tmp=$(mktemp -d) && openspec init "$tmp" --scope global --tools cursor --language zh-CN && rm -rf "$tmp"
 ```
+
+```powershell
+# Windows PowerShell 7
+$tmp = Join-Path $env:TEMP "openspec-global-init"; New-Item -ItemType Directory -Force $tmp | Out-Null; openspec init $tmp --scope global --tools cursor --language zh-CN; Remove-Item -Recurse -Force $tmp
+```
+
+*(如需启用 `/openspec-verify-change` / `/opsx:verify`，再运行一次 `openspec config profile` 勾选 `verify` 即可。)*
 
 ### 2. 注册全局 `vibe` 命令（不联网、零依赖）
 
@@ -72,13 +79,17 @@ vibe doctor
 常用非交互参数示例（脚本/自动化或精确控制时使用）：
 
 ```bash
-# 先预览，再同步并渲染 Cursor 与 Pi 适配层，同时托管全局 AGENTS.md
-vibe setup --adapter cursor,pi --sync-agents ~/.agents/AGENTS.md --dry-run
-vibe setup --adapter cursor,pi --sync-agents ~/.agents/AGENTS.md --force
+# 先预览，再同步并渲染 Cursor、Codex 与 Pi 适配层，同时自动同步各文件型工具的用户级全局规则
+vibe setup --adapter cursor,codex,pi --sync-rules --dry-run
+vibe setup --adapter cursor,codex,pi --sync-rules --force
 
-# 后续修改了 agents/*.md 或 adapters/*/config.json 后，一行快速重渲染
+# 后续修改了 AGENTS.md、agents/*.md 或 adapters/*/config.json 后，一行检测差异并按确认重同步
 vibe sync
 ```
+
+> **各工具用户级全局规则说明**：
+> - **Codex**（`~/.codex/AGENTS.md`）、**Claude Code**（`~/.claude/CLAUDE.md`）、**Pi**（`~/.pi/agent/AGENTS.md`）均支持由 `vibe setup` / `vibe sync` 自动检测差异并在你确认后托管同步（已有手写旧文件会先自动备份；Windows 复制模式下也可正常热更新）。
+> - **Cursor** 的用户级全局规则保存在软件设置 **Settings → Rules → User Rules**（账号云同步），请将本仓库 `AGENTS.md` 内容手动复制粘贴到 User Rules 中。
 
 > **Windows 兼容性说明**：
 > - OpenSpec 用户级 Schema 在 Linux/macOS 默认同步到 `~/.local/share/openspec/schemas`（或 `$XDG_DATA_HOME/openspec/schemas`），在 Windows 自动同步到 `%LOCALAPPDATA%\openspec\schemas`。

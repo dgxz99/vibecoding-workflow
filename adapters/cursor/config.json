@@ -3,6 +3,8 @@
   "format": "cursor-md",
   "defaultUserDir": "~/.cursor/agents",
   "defaultProjectDir": ".cursor/agents",
+  "globalRulesPath": null,
+  "globalRulesNote": "Cursor 全局规则在 Settings → Rules → User Rules 中管理，请手动复制本仓库 AGENTS.md 粘贴更新",
   "roles": {
     "planner": {
       "model": "inherit"

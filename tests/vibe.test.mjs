@@ -161,9 +161,22 @@ test('端到端 CLI：setup / sync / doctor 与 init 三种模式 + 交互向导
       OPENSPEC_TELEMETRY: '0'
     };
 
-    // 1. vibe setup（全量 4 适配器 + 全局 AGENTS.md）
+    // 1. vibe setup（全量 4 适配器 + --sync-rules 自动同步 Codex/Claude/Pi 全局规则 + 自定义路径）
+    // 预置一个手写旧 ~/.codex/AGENTS.md，验证默认不覆盖且加 --force 先备份再覆盖
+    const codexRulesPath = path.join(fakeHome, '.codex', 'AGENTS.md');
+    fs.mkdirSync(path.dirname(codexRulesPath), { recursive: true });
+    fs.writeFileSync(codexRulesPath, '# old manual codex rules\n');
+
     const setupRes = runVibe(
-      ['setup', '--yes', '--adapter', 'all', '--sync-agents', path.join(fakeHome, '.agents', 'AGENTS.md')],
+      [
+        'setup',
+        '--yes',
+        '--adapter',
+        'all',
+        '--sync-rules',
+        '--sync-agents',
+        path.join(fakeHome, '.agents', 'AGENTS.md')
+      ],
       { env: isolatedEnv }
     );
     assert.equal(setupRes.status, 0, setupRes.stderr + setupRes.stdout);
@@ -171,11 +184,29 @@ test('端到端 CLI：setup / sync / doctor 与 init 三种模式 + 交互向导
     assert.ok(fs.existsSync(path.join(fakeHome, '.claude', 'agents', 'reviewer.md')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.codex', 'agents', 'reviewer.toml')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.pi', 'agent', 'agents', 'reviewer.md')));
+    // Claude / Pi / ~/.agents/AGENTS.md 自动创建，Cursor 输出 UI 提示，旧手写 Codex 规则未被静默覆盖
+    assert.ok(fs.existsSync(path.join(fakeHome, '.claude', 'CLAUDE.md')));
+    assert.ok(fs.existsSync(path.join(fakeHome, '.pi', 'agent', 'AGENTS.md')));
+    assert.ok(fs.existsSync(path.join(fakeHome, '.agents', 'AGENTS.md')));
+    assert.match(setupRes.stdout, /User Rules/);
+    assert.equal(fs.readFileSync(codexRulesPath, 'utf8'), '# old manual codex rules\n');
 
-    // 2. vibe sync（零参数读取 state.json 幂等同步）
-    const syncRes = runVibe(['sync'], { env: isolatedEnv });
+    // 2. vibe sync --interactive：交互确认后自动备份并更新旧手写 Codex 规则
+    const syncInteractiveRes = runVibe(['sync', '--interactive'], {
+      env: isolatedEnv,
+      input: 'y\n'
+    });
+    assert.equal(syncInteractiveRes.status, 0, syncInteractiveRes.stderr + syncInteractiveRes.stdout);
+    assert.match(fs.readFileSync(codexRulesPath, 'utf8'), /managed-by: vibecoding-workflow/);
+    const codexBackups = fs
+      .readdirSync(path.dirname(codexRulesPath))
+      .filter((name) => name.startsWith('AGENTS.md.bak.'));
+    assert.equal(codexBackups.length, 1);
+
+    // 2b. 再次 vibe sync（零参数幂等同步，所有全局规则均已是最新）
+    const syncRes = runVibe(['sync', '--yes'], { env: isolatedEnv });
     assert.equal(syncRes.status, 0, syncRes.stderr + syncRes.stdout);
-    assert.match(syncRes.stdout, /已是最新/);
+    assert.match(syncRes.stdout, /已配置的用户级全局规则均已是最新/);
 
     // 3. vibe doctor（全部通过且零 FAIL）
     const doctorRes = runVibe(['doctor'], { env: isolatedEnv });

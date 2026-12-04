@@ -3,6 +3,7 @@
   "format": "codex-toml",
   "defaultUserDir": "~/.codex/agents",
   "defaultProjectDir": ".codex/agents",
+  "globalRulesPath": "~/.codex/AGENTS.md",
   "roles": {
     "planner": {
       "model": "",
