@@ -24,6 +24,7 @@ rules:
     - "必须完整锁定已拍板决策与 Non-Goals，禁止把未确认假设写进提案"
   specs:
     - "使用 openspec/glossary.md（若存在）中统一的领域术语"
+    - "仅保留 OpenSpec 解析所需的英文结构关键字（ADDED/MODIFIED Requirements、Requirement:、Scenario:、WHEN/THEN、SHALL/MUST），其余标题与正文一律使用简体中文（推荐写法：必须（SHALL））"
     - "仅描述外部可观测行为与可测试场景，不写内部类名或实现步骤"
   design:
     - "优先深模块与窄接口，明确每个关键能力的 Test Seams（测试接缝）"

@@ -39,11 +39,12 @@ artifacts:
       - 逐个能力落盘；若 `.openspec.yaml` 设置了 `skip_specs: true` 则不伪造规格。
 
       Delta 格式与校验铁律（严格通过 `openspec validate`）：
+      - **语言要求**：仅保留 OpenSpec 官方解析器必需的英文结构关键字（`## Purpose`、`## ADDED/MODIFIED/REMOVED/RENAMED Requirements`、`### Requirement:`、`#### Scenario:`、`- **WHEN**`/`- **THEN**`、`SHALL`/`MUST`），其余所有需求名称、场景名称与描述正文一律使用简体中文编写（推荐在正文中使用 `必须（SHALL）` 兼顾中文可读性与 `--strict` 校验）。
       - 新增能力必须以 `## Purpose` 开头（1-2 句、50 字符以上）；修改已有能力时**不要**包含 `## Purpose`。
       - Delta 操作标题：`## ADDED Requirements`、`## MODIFIED Requirements`、`## REMOVED Requirements`、`## RENAMED Requirements`。
       - `MODIFIED Requirements` 必须完整复制 `<planningHome.root>/openspec/specs/<capability-path>/spec.md` 中原有 Requirement 块（含全部场景）再修改。
-      - 每条需求使用 `### Requirement: <名称>` + SHALL/MUST 规范表述（首段描述不超过 500 字符，多行为拆成多条需求）。
-      - 每个场景严格使用 4 个井号 `#### Scenario: <名称>`，并含 `- **WHEN**` 与 `- **THEN**` 步骤。
+      - 每条需求使用 `### Requirement: <中文需求名称>`，正文用中文描述单一行为并包含 `必须（SHALL）` 或 `必须（MUST）`（首段描述不超过 500 字符，多行为拆成多条需求）。
+      - 每个场景严格使用 4 个井号 `#### Scenario: <中文场景名称>`，并含 `- **WHEN** <中文触发条件>` 与 `- **THEN** <中文预期结果>` 步骤。
       - `REMOVED Requirements` 必须注明 `**Reason**` 与 `**Migration**`。
     requires:
       - proposal
