@@ -1,6 +1,6 @@
 ---
 name: arch-design
-description: 用于 L3 重级变更的 design.md 阶段或梳理复杂业务模块：基于深模块原则划分模块边界、定义测试接缝（Test Seams），并按需维护 openspec/glossary.md 与 openspec/adr/。
+description: 独立通用的架构与领域设计技能：基于深模块原则划分模块边界、定义测试接缝（Test Seams）并梳理核心业务术语。无论是否使用 OpenSpec 均可单独调用；启用 OpenSpec 时自动联动 design.md、glossary.md 与 adr/。
 ---
 
 # 架构与领域设计（arch-design）
@@ -39,5 +39,6 @@ description: 用于 L3 重级变更的 design.md 阶段或梳理复杂业务模�
 
 ## 5. 输出物衔接
 
-- 将模块边界、Test Seams、关键取舍及 Glossary/ADR 更新结论直接落盘到当前变更的 `design.md`。
-- 若发现未决问题会影响 `specs/` 或任务拆分，立即暂停向用户确认，不把猜测带入下一阶段。
+- 独立使用时，直接向用户输出模块边界、Test Seams 与关键权衡结论。
+- 处于 OpenSpec 变更中时，将上述设计结论落盘到当前变更的 `design.md`，并按需同步 `glossary.md` / `adr/`。
+- 若发现未决问题会影响对外契约或任务拆分，立即暂停向用户确认，不把猜测带入编码阶段。

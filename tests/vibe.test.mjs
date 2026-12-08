@@ -147,11 +147,6 @@ test('端到端 CLI：setup / sync / doctor 与 init 三种模式 + 交互向导
     fs.mkdirSync(xdgConfig, { recursive: true });
     fs.mkdirSync(xdgData, { recursive: true });
 
-    // 预置一个模拟 grilling 技能以便 doctor 全绿
-    const grillingDir = path.join(fakeHome, '.agents', 'skills', 'grilling');
-    fs.mkdirSync(grillingDir, { recursive: true });
-    fs.writeFileSync(path.join(grillingDir, 'SKILL.md'), '---\nname: grilling\ndescription: test\n---\n');
-
     const isolatedEnv = {
       ...process.env,
       HOME: fakeHome,
@@ -180,6 +175,7 @@ test('端到端 CLI：setup / sync / doctor 与 init 三种模式 + 交互向导
       { env: isolatedEnv }
     );
     assert.equal(setupRes.status, 0, setupRes.stderr + setupRes.stdout);
+    assert.ok(fs.existsSync(path.join(fakeHome, '.agents', 'skills', 'grill', 'SKILL.md')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.cursor', 'agents', 'reviewer.md')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.claude', 'agents', 'reviewer.md')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.codex', 'agents', 'reviewer.toml')));

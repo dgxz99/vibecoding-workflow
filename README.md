@@ -27,10 +27,10 @@ vibecoding-workflow/
 │   ├── templates/                     # glossary.md、ADR 与极薄项目级 AGENTS.md 模板
 │   ├── vibe-light/                    # L2 中级变更 Schema（proposal → specs → 分批 tasks）
 │   └── vibe-full/                     # L3 重级变更 Schema（含 design、深模块、Test Seams 与依赖图）
-├── skills/                            # 标准 Agent Skills（配合本机已安装的 grilling 组成完整套装）
-│   ├── core/                          # 主干核心层：arch-design / tdd / code-review / retro
-│   └── toolbox/                       # 按需工具箱：diagnosing-bugs / parallel-apply / prototype /
-│                                      #             improve-codebase-architecture / pr / handoff
+├── skills/                            # 全部 11 个标准 Agent Skills（独立可用，存在 OpenSpec 时自动增强）
+│   ├── core/                          # 常用核心层（5 个）：grill / arch-design / tdd / code-review / retro
+│   └── toolbox/                       # 按需工具箱（6 个）：diagnosing-bugs / parallel-apply / prototype /
+│                                      #                     improve-codebase-architecture / pr / handoff
 └── tests/                             # 跨平台路径、技术栈探测与端到端 CLI 测试
 ```
 

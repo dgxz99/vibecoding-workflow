@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: 并行双轴独立只读审查。用于 L3 重级变更收尾强制门禁，或任意高风险代码改动的合并前验收。同时校验「代码规范与工程质量」和「OpenSpec 规格与任务合规性」。
+description: 独立通用的并行双轴只读代码审查。适用于任意分支、PR、工作区 diff 或高风险改动的合并前验收，脱离 OpenSpec 同样可用；存在 OpenSpec 变更时自动联动核验规格与任务合规性。
 ---
 
 # 并行双轴代码审查（code-review）
@@ -25,14 +25,14 @@ description: 并行双轴独立只读审查。用于 L3 重级变更收尾强制
 - **测试质量**：测试是否验证了真实可观测行为（而非锁死内部实现细节），是否覆盖关键失败路径。
 - **交付洁净度**：是否混入与当前任务无关的改动、调试残留或临时文件。
 
-### 轴 2：规格与任务合规（Spec Compliance Axis）
+### 轴 2：意图与规格合规（Intent & Spec Compliance Axis）
 
-对照 OpenSpec 变更产物（`proposal.md`、`specs/`、`design.md`、`tasks.md`）或用户原始需求，逐条核验代码 diff：
+对照用户原始需求或 OpenSpec 变更产物（若存在 `proposal.md`、`specs/`、`design.md`、`tasks.md`），逐条核验代码 diff：
 
-- **Locked Decisions 与 Non-Goals**：是否忠实落盘了每条已拍板决策？是否越界做了 Non-Goals 里的内容？
-- **行为契约（Specs）**：每条 `ADDED` / `MODIFIED` / `REMOVED` 需求及其 `WHEN/THEN` 场景是否都有对应代码实现与验证？
-- **架构与接缝（Design）**：是否遵循约定的模块边界与 Test Seams？若涉及术语或重大架构决策，是否同步记录了 `glossary.md` / `adr/`？
-- **任务完整度（Tasks）**：是否存在假勾选（标了 `[x]` 但实际未落地或未跑通验证）的条目？
+- **已拍板决策与范围边界**：是否忠实实现了约定需求与决策？是否越界引入了未要求或明确排除的改动？
+- **行为契约（Specs）**：若存在 Delta Specs，每条 `ADDED` / `MODIFIED` / `REMOVED` 需求及其 `WHEN/THEN` 场景是否均有实现与验证；脱离 OpenSpec 时，对照用户原始需求核验核心与异常路径。
+- **架构与接缝（Design）**：若存在 `design.md`，是否遵循约定的模块边界与 Test Seams？
+- **任务完整度（Tasks）**：若存在 `tasks.md`，是否存在假勾选（标了 `[x]` 但未落地或未跑通验证）的条目？
 
 ## 汇总输出与门禁判定
 
@@ -43,4 +43,4 @@ description: 并行双轴独立只读审查。用于 L3 重级变更收尾强制
 - **Minor / Nit（可选优化）**：次要命名或细节建议，不阻塞交付。
 
 给出明确结论：**PASS** / **PASS WITH MINOR** / **CHANGES REQUESTED**。
-存在 Blocker 时必须先修复并复验；全部通过后仍须经用户明确确认，方可进入 `/opsx:sync` 与 `/opsx:archive`。
+存在 Blocker 时必须先修复并复验；若本次改动关联了 OpenSpec 变更，全部通过后仍须经用户明确确认，方可进入同步与归档。

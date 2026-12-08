@@ -2,8 +2,9 @@
 
 本手册面向开发者本人查阅，帮助你快速判断任务级别、触发对应命令与技能，并安全处理个人项目与公司团队协作项目。
 
-> **命令名与对话节奏说明**：
-> - OpenSpec 的斜杠命令在不同工具/安装方式下可能显示为 `/opsx:explore` 或 `/openspec-explore`（`propose` / `apply-change` / `verify-change` / `sync-specs` / `archive-change` 同理），请以你当前工具输入 `/` 后的自动补全菜单为准。
+> **使用原则、命令名与对话节奏说明**：
+> - **Skills 与流程解耦**：下方的 L1 / L2 / L3 只是**推荐组合配方**，并非硬性限制。全部 11 个 Skills 均可随时脱离 OpenSpec 独立使用（例如非代码决策用 `/grill`、小修直接用 `/tdd` 或 `/code-review`）；仅当项目存在 `openspec/` 时自动联动上下文与归档资产。
+> - **命令名以工具补全为准**：OpenSpec 的斜杠命令在不同工具下可能显示为 `/opsx:explore` 或 `/openspec-explore`（`propose` / `apply-change` / `verify-change` / `sync-specs` / `archive-change` 同理），输入 `/` 以补全菜单为准。
 > - **命令只在“切换阶段”的第 1 句话发一次**：进入探索、追问或实施阶段后，同一会话内的后续多轮对话直接用自然语言交流即可，无需每句话重复添加斜杠命令。
 
 ---
@@ -29,8 +30,8 @@
         │     └── 4. 核对与归档  ──▶ /opsx:verify → [你明确确认] → /opsx:sync & /opsx:archive
         │
         └── L3 重改（模糊需求/跨模块架构/DB与并发/公开契约/高风险重构）── Schema: vibe-full
-              ├── 1. 探索与逼问  ──▶ /opsx:explore [拿不准 UI/状态机 → /prototype]
-              │                      → /grilling（设计树分轮追问，顺手更新 glossary.md / adr/）
+              ├── 1. 探索与逼问  ──▶ /opsx:explore（陌生模块可选；拿不准 UI/状态机 → /prototype）
+              │                      → /grill（设计树分轮追问，术语/ADR 对齐，共识后可沉淀 glossary/adr）
               ├── 2. 完整定稿    ──▶ /opsx:propose --schema vibe-full
               │                      （proposal + specs + design[/arch-design 含 Test Seams]
               │                        + tasks[垂直切片 + Depends + Scope + [TDD] 标记]）
@@ -54,7 +55,7 @@
 | **L2 中改** (`vibe-light`) | 常规业务功能、跨 2–5 个文件、需求较清晰但需分批验证 | `proposal.md` + 按需 `specs/` + 分批 `tasks.md` | 按 Batch 逐批跑通 Checkpoint；核心批可标 `[Mode: TDD]` | `/opsx:verify` + **人工确认**后归档 |
 | **L3 重改** (`vibe-full`) | 需求有模糊区、跨模块/DB/并发/公开 API、重要重构 | `proposal.md` + `specs/` + `design.md`（深模块/Test Seams）+ 带依赖图 `tasks.md` | 逐批 Checkpoint；核心批 `[Mode: TDD]`；无冲突批可 `/parallel-apply` | **强制并行双轴 `/code-review`** + **人工确认**后归档 |
 
-> **如何切换级别**：平时直接跟 AI 说需求即可，非 L1 时 AI 会先用一句话给建议等你点头；你也可以在开场直接锁定（例如“走 L2 `vibe-light`”或直接输入 `/grilling` / `/opsx:propose`）。
+> **如何切换级别**：平时直接跟 AI 说需求即可，非 L1 时 AI 会先用一句话给建议等你点头；你也可以在开场直接锁定（例如“走 L2 `vibe-light`”或直接输入 `/grill` / `/openspec-propose`）。
 >
 > **纯重构/工具类改动（无对外行为变化）**：在对应变更的 `.openspec.yaml` 中设置 `skip_specs: true`，不要为了通过校验而编造假需求。
 
@@ -62,22 +63,22 @@
 
 ## 三、两层 Skills 触发速查
 
-### 主干核心层（5 个，日常主循环常驻）
+### 常用核心层（5 个，独立可用，存在 OpenSpec 时自动增强）
 
-| Skill | 触发时机 | 核心价值 |
+| Skill | 适用场景（不限于特定级别） | 核心价值 |
 | :--- | :--- | :--- |
-| **`grilling`** | L3 需求模糊、重大方案拍板前 | 设计树分轮追问，逼出所有隐藏边界与矛盾再动笔 |
-| **`arch-design`** | L3 编写 `design.md` 或梳理复杂业务模块 | 深模块边界、删减测试、Test Seams 定义、按需沉淀 `glossary.md` / `adr/` |
-| **`tdd`** | `tasks.md` 中标记 `[Mode: TDD]` 的批次或修 Bug | 严格垂直切片红绿循环（一次 1 个失败测试 → 最少实现通过） |
-| **`code-review`** | L3 收尾强制门禁，或任意高风险改动合前 | 并行双轴只读 `reviewer`（轴 1 查代码规范/坏味道，轴 2 查 Spec/tasks 合规） |
-| **`retro`** | 完成大变更或连续几次会话后 | 复盘真实流程摩擦，克制地反哺 `config.yaml` / Schema / Skills / `AGENTS.md` |
+| **`grill`** | 任何模糊需求、重大方案拍板、架构权衡或非代码决策前 | 设计树分轮追问 + 术语/ADR 纠偏；达成共识后可按需沉淀 `glossary.md`/`adr/` |
+| **`arch-design`** | 复杂模块拆分、重构或编写 `design.md` 时 | 深模块边界、删减测试、Test Seams 定义、按需沉淀 `glossary.md` / `adr/` |
+| **`tdd`** | 核心业务逻辑、状态机、边界规则开发或 Bug 修复 | 严格垂直切片红绿循环（一次 1 个失败测试 → 最少实现通过） |
+| **`code-review`** | 任意 PR、分支 diff、高风险改动或 L3 收尾门禁 | 并行双轴只读审查（轴 1 查代码规范/坏味道，轴 2 查意图/Spec 合规） |
+| **`retro`** | 完成重要改动或连续几次会话后 | 复盘真实流程摩擦，克制地反哺 `config.yaml` / Schema / Skills / `AGENTS.md` |
 
-### 按需特种工具箱（6 个，平时零干扰，遇场景唤起）
+### 按需特种工具箱（6 个，独立可用，遇场景唤起）
 
-| Skill | 触发时机 | 核心价值 |
+| Skill | 适用场景（不限于特定级别） | 核心价值 |
 | :--- | :--- | :--- |
 | **`diagnosing-bugs`** | 疑难 Bug、偶发问题、性能回退 | 6 步排障铁律：没建出稳定红→绿最小复现闭环前，禁止凭空猜原因 |
-| **`parallel-apply`** | L3 `tasks.md` 存在多个无依赖冲突、作用域不重叠的 Batch | 按波次派发隔离工作区并行子 Agent 提速施工，主 Agent 独占核验整合 |
+| **`parallel-apply`** | 存在多个无依赖冲突、作用域不重叠的独立任务批次时 | 按波次派发隔离工作区并行子 Agent 提速施工，主 Agent 独占核验整合 |
 | **`prototype`** | 探索期拿不准复杂状态机手感或前端 UI 布局形态 | 生成一次性可丢弃交互 HTML 沙盒或 UI 多变体切换器，试完拍板即扔 |
 | **`improve-codebase-architecture`** | 接手老仓库、准备周期性重构前 | 只读扫描热点与浅模块，输出可视化 HTML 体检报告，筛选后转 OpenSpec 落地 |
 | **`pr`** | 准备提 PR / MR 给同事审查前 | 生成高信噪比描述：可视化改动摘要 + 实测证据 + 合并风险评级 |
@@ -122,11 +123,11 @@ openspec/
 4. 全部完成后跑 `/opsx:verify`，你验收通过后确认执行 `/opsx:sync` 与 `/opsx:archive`；需提 PR 时唤起 `/pr`。
 
 ### 场景 B：跨模块复杂功能（L3 `vibe-full`）
-1. `/opsx:explore` 摸底最新源码；若对交互或状态机拿不准，先用 `/prototype` 跑一个一次性沙盒拍板。
-2. `/grilling` 分轮追问敲定全部边界；如有易混淆核心业务词或重大拍板，顺手沉淀到 `openspec/glossary.md` / `openspec/adr/`。
-3. `/opsx:propose --schema vibe-full`（搭配 `/arch-design`）：生成锁定决策的 `proposal.md`、`specs/`、含深模块与 Test Seams 的 `design.md`，以及带 `[Depends]` / `[Scope]` / `[Mode: TDD]` 的 `tasks.md`。
-4. 审阅定稿后施工：独立无重叠批次可用 `/parallel-apply` 按波次并行推进；核心逻辑批次严格走 `/tdd`；每批必过 Checkpoint。
-5. 全批完成后强制跑并行双轴 `/code-review`，修完 Blocker 并经你确认后 `/opsx:sync` & `/opsx:archive`；大改动收官后可跑一次 `/retro`。
+1. 陌生模块先 `/openspec-explore` 摸底（熟悉项目可直接跳过进入第 2 步）；拿不准交互或状态机先用 `/prototype` 跑一次性沙盒拍板。
+2. `/grill` 分轮追问敲定全部边界与术语口径；达成共识确认后可顺手将长期术语与重大拍板沉淀到 `openspec/glossary.md` / `openspec/adr/`。
+3. `/openspec-propose` 指定 `vibe-full` schema（搭配 `/arch-design`）：生成锁定决策的 `proposal.md`、`specs/`、含深模块与 Test Seams 的 `design.md`，以及带 `[Depends]` / `[Scope]` / `[Mode: TDD]` 的 `tasks.md`。
+4. 审阅定稿后施工：单栈常规由主 Agent 逐批直写；独立无重叠批次可用 `/parallel-apply` 按波次并行推进；核心逻辑批次严格走 `/tdd`；每批必过 Checkpoint。
+5. 全批完成后跑并行双轴 `/code-review`，修完 Blocker 并经你确认后 `/openspec-sync-specs` & `/openspec-archive-change`；大改动收官后可跑一次 `/retro`。
 
 ### 场景 C：疑难 Bug / 性能回退（L1 + 特种工具箱）
 1. 直接唤起 `/diagnosing-bugs`（不建繁琐变更目录）。

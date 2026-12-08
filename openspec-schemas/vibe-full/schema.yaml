@@ -1,13 +1,13 @@
 name: vibe-full
 version: 1
-description: L3 重级变更工作流 - grilling 澄清 → proposal → specs + design（深模块/测试接缝/ADR）→ 依赖图分批 tasks → 双轴审查
+description: L3 重级变更工作流 - grill 澄清 → proposal → specs + design（深模块/测试接缝/ADR）→ 依赖图分批 tasks → 双轴审查
 artifacts:
   - id: proposal
     generates: proposal.md
-    description: 正式变更提案，完整锁定前期 grilling 拍板的决策、范围与能力清单
+    description: 正式变更提案，完整锁定前期 grill 拍板的决策、范围与能力清单
     template: proposal.md
     instruction: |
-      创建正式变更提案（proposal.md），将前期讨论或 `grilling` 达成的所有共识无损锁定为书面契约。
+      创建正式变更提案（proposal.md），将前期讨论或 `grill` 达成的所有共识无损锁定为书面契约。
 
       动笔前的强制动作：
       1. 源码最高事实源：先读取涉及模块的最新源码、配置与测试，以及 `<planningHome.root>/openspec/glossary.md`（若存在）和相关 `adr/`。
