@@ -21,7 +21,8 @@ vibecoding-workflow/
 │   ├── cursor/config.json             # Cursor 模型绑定与只读配置（渲染为 .md）
 │   ├── claude/config.json             # Claude Code 模型与 tools 映射（渲染为 .md）
 │   ├── codex/config.json              # OpenAI Codex 模型、推理档位与 sandbox 映射（渲染为 .toml）
-│   └── pi/config.json                 # Pi（pi-subagents）模型、thinking 与 tools 映射（渲染为 .md）
+│   ├── pi/config.json                 # Pi（pi-subagents）模型、thinking 与 tools 映射（渲染为 .md）
+│   └── agy/config.json                # Antigravity（agy）模型与 enable_write_tools 映射（渲染为 .md）
 ├── openspec-schemas/                  # OpenSpec 2.3+ 用户级自定义 Schema 与模板
 │   ├── config.template.yaml           # 项目级 openspec/config.yaml 模板（含受保护/禁改路径）
 │   ├── templates/                     # glossary.md、ADR 与极薄项目级 AGENTS.md 模板
@@ -69,7 +70,7 @@ npm link
 ### 3. 运行本机部署向导与一键体检
 
 ```bash
-# 启动极简交互向导（自动探测本机已装的 Cursor/Claude/Codex/Pi，一步同步 Skills、Schemas、AGENTS.md 与适配层）
+# 启动极简交互向导（自动探测本机已装的 Cursor/Claude/Codex/Pi/AGY，一步同步 Skills、Schemas、AGENTS.md 与适配层）
 vibe setup
 
 # 一键只读巡检本机环境（Node 版本、OpenSpec CLI、Schemas 校验、Skills、适配层）
@@ -88,13 +89,13 @@ vibe sync
 ```
 
 > **各工具用户级全局规则说明**：
-> - **Codex**（`~/.codex/AGENTS.md`）、**Claude Code**（`~/.claude/CLAUDE.md`）、**Pi**（`~/.pi/agent/AGENTS.md`）均支持由 `vibe setup` / `vibe sync` 自动检测差异并在你确认后托管同步（已有手写旧文件会先自动备份；Windows 复制模式下也可正常热更新）。
+> - **Codex**（`~/.codex/AGENTS.md`）、**Claude Code**（`~/.claude/CLAUDE.md`）、**Pi**（`~/.pi/agent/AGENTS.md`）、**AGY**（`~/.gemini/config/AGENTS.md`）均支持由 `vibe setup` / `vibe sync` 自动检测差异并在你确认后托管同步（已有手写旧文件会先自动备份；Windows 复制模式下也可正常热更新）。
 > - **Cursor** 的用户级全局规则保存在软件设置 **Settings → Rules → User Rules**（账号云同步），请将本仓库 `AGENTS.md` 内容手动复制粘贴到 User Rules 中。
 
 > **Windows 兼容性说明**：
 > - OpenSpec 用户级 Schema 在 Linux/macOS 默认同步到 `~/.local/share/openspec/schemas`（或 `$XDG_DATA_HOME/openspec/schemas`），在 Windows 自动同步到 `%LOCALAPPDATA%\openspec\schemas`。
 > - Windows 普通用户无管理员权限时，目录自动使用免权限 `junction`，文件软链遇权限拒绝自动回退为复制；也可显式传 `--copy`。
-> - 通用个人 SubAgent 建议放用户级目录（如 `~/.cursor/agents`、`~/.pi/agent/agents`）；仅在需团队共享或使用 Cursor CLI / Cloud Agents 时，通过 `vibe sync --adapter cursor --adapter-dir <项目>/.cursor/agents` 输出到项目目录。
+> - 通用个人 SubAgent 建议放用户级目录（如 `~/.cursor/agents`、`~/.pi/agent/agents`、`~/.gemini/config/agents`）；仅在需团队共享或使用 Cursor CLI / Cloud Agents 时，通过 `vibe sync --adapter cursor --adapter-dir <项目>/.cursor/agents` 输出到项目目录。
 
 ## 业务项目一键初始化（每项目一次）
 

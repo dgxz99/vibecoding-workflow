@@ -180,9 +180,16 @@ test('端到端 CLI：setup / sync / doctor 与 init 三种模式 + 交互向导
     assert.ok(fs.existsSync(path.join(fakeHome, '.claude', 'agents', 'reviewer.md')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.codex', 'agents', 'reviewer.toml')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.pi', 'agent', 'agents', 'reviewer.md')));
-    // Claude / Pi / ~/.agents/AGENTS.md 自动创建，Cursor 输出 UI 提示，旧手写 Codex 规则未被静默覆盖
+    const agyReviewerPath = path.join(fakeHome, '.gemini', 'config', 'agents', 'reviewer.md');
+    const agyBackendPath = path.join(fakeHome, '.gemini', 'config', 'agents', 'backend.md');
+    assert.ok(fs.existsSync(agyReviewerPath));
+    assert.ok(fs.existsSync(agyBackendPath));
+    assert.match(fs.readFileSync(agyReviewerPath, 'utf8'), /^enable_write_tools: false$/m);
+    assert.match(fs.readFileSync(agyBackendPath, 'utf8'), /^enable_write_tools: true$/m);
+    // Claude / Pi / AGY / ~/.agents/AGENTS.md 自动创建，Cursor 输出 UI 提示，旧手写 Codex 规则未被静默覆盖
     assert.ok(fs.existsSync(path.join(fakeHome, '.claude', 'CLAUDE.md')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.pi', 'agent', 'AGENTS.md')));
+    assert.ok(fs.existsSync(path.join(fakeHome, '.gemini', 'config', 'AGENTS.md')));
     assert.ok(fs.existsSync(path.join(fakeHome, '.agents', 'AGENTS.md')));
     assert.match(setupRes.stdout, /User Rules/);
     assert.equal(fs.readFileSync(codexRulesPath, 'utf8'), '# old manual codex rules\n');

@@ -1,0 +1,24 @@
+{
+  "tool": "agy",
+  "format": "agy-md",
+  "defaultUserDir": "~/.gemini/config/agents",
+  "defaultProjectDir": ".agents/agents",
+  "globalRulesPath": "~/.gemini/config/AGENTS.md",
+  "roles": {
+    "planner": {
+      "model": ""
+    },
+    "backend": {
+      "model": ""
+    },
+    "frontend": {
+      "model": ""
+    },
+    "ui-designer": {
+      "model": ""
+    },
+    "reviewer": {
+      "model": ""
+    }
+  }
+}
