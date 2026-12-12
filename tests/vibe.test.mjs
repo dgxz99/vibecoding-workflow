@@ -41,6 +41,47 @@ function runVibe(args, options = {}) {
   });
 }
 
+test('全部 Skills 与 Agents 的 YAML frontmatter 合法（防未引号冒号破坏严格解析器）', () => {
+  const skillGroups = [path.join(REPO_ROOT, 'skills', 'core'), path.join(REPO_ROOT, 'skills', 'toolbox')];
+  const mdFiles = [];
+  for (const groupDir of skillGroups) {
+    for (const entry of fs.readdirSync(groupDir, { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        mdFiles.push(path.join(groupDir, entry.name, 'SKILL.md'));
+      }
+    }
+  }
+  for (const entry of fs.readdirSync(path.join(REPO_ROOT, 'agents'), { withFileTypes: true })) {
+    if (entry.isFile() && entry.name.endsWith('.md')) {
+      mdFiles.push(path.join(REPO_ROOT, 'agents', entry.name));
+    }
+  }
+
+  for (const filePath of mdFiles) {
+    const raw = fs.readFileSync(filePath, 'utf8');
+    const match = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    assert.ok(match, `缺少 YAML frontmatter: ${filePath}`);
+    for (const line of match[1].split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (trimmed.length === 0 || trimmed.startsWith('#')) {
+        continue;
+      }
+      const colonIdx = trimmed.indexOf(':');
+      assert.ok(colonIdx > 0, `无效 frontmatter 行 "${trimmed}" (${filePath})`);
+      const value = trimmed.slice(colonIdx + 1).trim();
+      const isQuoted =
+        (value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"));
+      if (!isQuoted) {
+        assert.equal(
+          value.includes(': '),
+          false,
+          `未加引号的 YAML 值包含 ": " 会触发严格解析器报错: ${filePath} -> ${line}`
+        );
+      }
+    }
+  }
+});
+
 test('跨平台路径解析：Linux 与 Windows 均符合各自规范', () => {
   assert.equal(
     resolveOpenSpecSchemasDir({ platform: 'linux', homedir: '/home/dev', env: {} }),

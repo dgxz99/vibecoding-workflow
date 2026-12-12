@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: 独立通用的严格垂直切片测试驱动开发（红绿循环）。适用于任意核心业务逻辑、状态机、边界规则开发或 Bug 修复，不依赖 OpenSpec；在 OpenSpec 标记 [Mode: TDD] 的批次中同样适用。
+description: "独立通用的严格垂直切片测试驱动开发（红绿循环）。适用于任意核心业务逻辑、状态机、边界规则开发或 Bug 修复，不依赖 OpenSpec；在 OpenSpec 标记 [Mode: TDD] 的批次中同样适用。"
 ---
 
 # 垂直切片 TDD（tdd）
